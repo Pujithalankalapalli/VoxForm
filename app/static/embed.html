@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>VoxForm</title>
+<style>
+/* ── Reset ── */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;min-height:100%;font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:14px;color:#0f172a;background:#f5f7fb;-webkit-font-smoothing:antialiased}
+
+/* ── Layout ── */
+.vf-wrap{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+
+/* ── Header ── */
+.vf-header{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 20px;margin-bottom:14px;box-shadow:0 2px 8px rgba(10,15,30,.06)}
+.vf-title{font-size:18px;font-weight:800;color:#0a0f1e;letter-spacing:-.02em}
+.vf-powered{font-size:11px;color:#94a3b8;margin-top:3px}
+.vf-powered span{color:#0cc8c4;font-weight:700}
+
+/* ── Voice panel ── */
+.vf-voice{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px 18px;margin-bottom:14px;box-shadow:0 2px 8px rgba(10,15,30,.06)}
+.vf-voice-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.vf-voice-label{font-size:13px;font-weight:700;color:#0a0f1e}
+.vf-voice-sub{font-size:11px;color:#64748b;margin-top:1px}
+.vf-mode-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.vf-mode-btn{padding:5px 12px;border-radius:999px;border:1.5px solid #e2e8f0;background:transparent;font-size:12px;font-weight:600;color:#64748b;cursor:pointer;transition:all .15s}
+.vf-mode-btn:hover{border-color:#0cc8c4;color:#0aada9}
+.vf-mode-btn.active{background:#0cc8c4;border-color:#0cc8c4;color:#fff}
+.vf-start-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 16px;border-radius:999px;border:none;background:linear-gradient(135deg,#0cc8c4,#088a87);color:#fff;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 3px 12px rgba(12,200,196,.3);transition:all .15s}
+.vf-start-btn:hover{transform:translateY(-1px);box-shadow:0 5px 16px rgba(12,200,196,.4)}
+.vf-stop-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 16px;border-radius:999px;border:none;background:#ef4444;color:#fff;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s}
+.vf-status-row{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.vf-status{font-weight:600;color:#0a0f1e}
+.vf-caption{color:#0cc8c4;font-weight:600}
+.vf-transcript{color:#64748b}
+.vf-prompt{color:#6366f1;font-weight:600}
+
+/* ── Progress ── */
+.vf-progress{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px 18px;margin-bottom:14px;box-shadow:0 2px 8px rgba(10,15,30,.06)}
+.vf-progress-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.vf-progress-pct{font-size:13px;font-weight:700;color:#0a0f1e}
+.vf-progress-count{font-size:11px;color:#94a3b8}
+.vf-bar-track{width:100%;height:8px;border-radius:999px;background:#e2eaf0;overflow:hidden}
+.vf-bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#088a87,#0cc8c4);transition:width .3s ease}
+
+/* ── Fields ── */
+.vf-fields{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 2px 8px rgba(10,15,30,.06)}
+.vf-section-title{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#0cc8c4;border-bottom:2px solid rgba(12,200,196,.18);padding-bottom:6px;margin-bottom:12px}
+.vf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.vf-field{display:flex;flex-direction:column;gap:4px}
+.vf-field.full{grid-column:1/-1}
+.vf-label{font-size:12px;font-weight:700;color:#0a0f1e}
+.vf-req{color:#ef4444;margin-left:2px}
+.vf-input,.vf-select,.vf-textarea{width:100%;padding:7px 10px;border:1.5px solid #e2e8f0;border-radius:8px;font:inherit;font-size:13px;color:#0a0f1e;background:#f8fafc;transition:border-color .15s,box-shadow .15s}
+.vf-input:focus,.vf-select:focus,.vf-textarea:focus{outline:none;border-color:#0cc8c4;box-shadow:0 0 0 3px rgba(12,200,196,.12);background:#fff}
+.vf-textarea{resize:vertical;min-height:72px}
+.vf-radio-group,.vf-checkbox-group{display:flex;flex-direction:column;gap:5px}
+.vf-option{display:flex;align-items:center;gap:7px;font-size:13px;color:#374151;cursor:pointer}
+.vf-option input{accent-color:#0cc8c4;width:14px;height:14px}
+
+/* ── Alerts ── */
+.vf-msg{padding:8px 12px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:10px}
+.vf-msg.success{background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0}
+.vf-msg.error{background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
+
+/* ── Submit ── */
+.vf-actions{display:flex;gap:8px;flex-wrap:wrap}
+.vf-submit{padding:10px 24px;border:none;border-radius:10px;background:linear-gradient(135deg,#0cc8c4,#088a87);color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(12,200,196,.28);transition:all .15s}
+.vf-submit:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(12,200,196,.36)}
+.vf-submit:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.vf-clear{padding:10px 18px;border:1.5px solid #e2e8f0;border-radius:10px;background:#fff;color:#64748b;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.vf-clear:hover{border-color:#94a3b8;color:#0a0f1e}
+
+/* ── Success ── */
+.vf-success{text-align:center;padding:40px 20px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 2px 8px rgba(10,15,30,.06)}
+.vf-success-icon{font-size:40px;margin-bottom:12px}
+.vf-success h2{font-size:18px;font-weight:800;color:#0a0f1e;margin-bottom:6px}
+.vf-success p{font-size:13px;color:#64748b}
+
+/* ── Loading/Error states ── */
+.vf-center{text-align:center;padding:48px 20px;color:#64748b;font-size:14px}
+
+/* ── Recording pulse ── */
+@keyframes vf-pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.vf-recording{animation:vf-pulse 1s ease-in-out infinite;color:#ef4444}
+
+@media(max-width:520px){
+  .vf-grid{grid-template-columns:1fr}
+  .vf-field.full{grid-column:1}
+  .vf-wrap{padding:12px 10px 32px}
+}
+</style>
+</head>
+<body>
+<div class="vf-wrap" id="vf-app">
+  <!-- Loading -->
+  <div id="vf-loading" class="vf-center">⏳ Loading form…</div>
+
+  <!-- Error -->
+  <div id="vf-error" class="vf-center" style="display:none">📋 Form not found</div>
+
+  <!-- Main form -->
+  <div id="vf-main" style="display:none">
+
+    <!-- Header -->
+    <div class="vf-header">
+      <div class="vf-title" id="vf-form-title">Form</div>
+      <div class="vf-powered">Powered by <span>VoxForm</span></div>
+    </div>
+
+    <!-- Voice panel -->
+    <div class="vf-voice">
+      <div class="vf-voice-top">
+        <div>
+          <div class="vf-voice-label">🎤 Voice Fill</div>
+          <div class="vf-voice-sub">Speak your answers — or type below</div>
+        </div>
+        <div class="vf-mode-row">
+          <button class="vf-mode-btn active" id="btn-onego" onclick="setMode('onego')">One Go</button>
+          <button class="vf-mode-btn" id="btn-step" onclick="setMode('step')">Field by Field</button>
+          <button class="vf-start-btn" id="vf-start-btn" onclick="startVoice()">🎤 Start</button>
+        </div>
+      </div>
+      <div class="vf-status-row">
+        <div class="vf-status" id="vf-status">Choose a mode and press Start.</div>
+        <div class="vf-prompt" id="vf-prompt" style="display:none"></div>
+        <div class="vf-caption" id="vf-caption" style="display:none"></div>
+        <div class="vf-transcript" id="vf-transcript" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div class="vf-progress">
+      <div class="vf-progress-top">
+        <span class="vf-progress-pct" id="vf-pct">0% complete</span>
+        <span class="vf-progress-count" id="vf-count">0 fields</span>
+      </div>
+      <div class="vf-bar-track"><div class="vf-bar-fill" id="vf-bar" style="width:0%"></div></div>
+    </div>
+
+    <!-- Alerts -->
+    <div id="vf-msg" class="vf-msg" style="display:none"></div>
+
+    <!-- Fields -->
+    <div class="vf-fields">
+      <div id="vf-fields-container"></div>
+      <div class="vf-actions">
+        <button class="vf-submit" id="vf-submit-btn" onclick="submitForm()">Submit</button>
+        <button class="vf-clear" onclick="clearForm()">Clear</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Success -->
+  <div id="vf-done" style="display:none">
+    <div class="vf-success">
+      <div class="vf-success-icon">✅</div>
+      <h2>Form Submitted!</h2>
+      <p>Your response has been recorded successfully.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const BACKEND = window.location.origin;
+let schema = null;
+let formData = {};
+let voiceMode = 'onego';
+let isRecording = false;
+let voiceSession = false;
+let stopRequested = false;
+let recorderRef = null;
+let streamRef = null;
+let chunksRef = [];
+let captionChunks = [];
+let captionDuration = 0;
+const CAPTION_MIN_MS = 4000;
+
+// ── Load form ──────────────────────────────────────────────────────────
+async function loadForm() {
+  const params = new URLSearchParams(window.location.search);
+  const formId = params.get('form_id');
+  if (!formId) { show('vf-error'); hide('vf-loading'); return; }
+  try {
+    const r = await fetch(`${BACKEND}/api/forms/${formId}`);
+    if (!r.ok) throw new Error();
+    schema = await r.json();
+    renderForm();
+  } catch {
+    show('vf-error'); hide('vf-loading');
+  }
+}
+
+function show(id) { const el = document.getElementById(id); if (el) el.style.display = ''; }
+function hide(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
+function setText(id, t) { const el = document.getElementById(id); if (el) el.textContent = t; }
+function setHtml(id, h) { const el = document.getElementById(id); if (el) el.innerHTML = h; }
+
+// ── Render form fields ─────────────────────────────────────────────────
+function renderForm() {
+  hide('vf-loading');
+  show('vf-main');
+  setText('vf-form-title', schema.form_name || 'Form');
+  setText('vf-count', `${(schema.fields||[]).length} fields`);
+  updateProgress();
+
+  const fields = schema.fields || [];
+  // Group by section
+  const sections = {};
+  fields.forEach(f => {
+    const s = f.section || 'Main';
+    if (!sections[s]) sections[s] = [];
+    sections[s].push(f);
+  });
+
+  let html = '';
+  Object.entries(sections).forEach(([sec, flds]) => {
+    html += `<div class="vf-section-title">${sec}</div><div class="vf-grid">`;
+    flds.forEach(f => {
+      const full = f.grid_span === 2 || ['textarea','checkbox','radio'].includes(f.type);
+      const req = f.required ? '<span class="vf-req">*</span>' : '';
+      let input = '';
+      if (f.type === 'textarea') {
+        input = `<textarea class="vf-textarea" id="field-${f.id}" rows="3" placeholder="${f.prompt||''}" oninput="setVal('${f.id}',this.value)"></textarea>`;
+      } else if (f.type === 'select' && f.options?.length) {
+        input = `<select class="vf-select" id="field-${f.id}" onchange="setVal('${f.id}',this.value)">
+          <option value="">— Select —</option>
+          ${f.options.map(o=>`<option value="${o}">${o}</option>`).join('')}
+        </select>`;
+      } else if (f.type === 'radio' && f.options?.length) {
+        input = `<div class="vf-radio-group">${f.options.map(o=>
+          `<label class="vf-option"><input type="radio" name="${f.id}" value="${o}" onchange="setVal('${f.id}','${o}')"/> ${o}</label>`
+        ).join('')}</div>`;
+      } else if (f.type === 'checkbox' && f.options?.length) {
+        input = `<div class="vf-checkbox-group">${f.options.map(o=>
+          `<label class="vf-option"><input type="checkbox" name="${f.id}" value="${o}" onchange="onCheck('${f.id}')"/> ${o}</label>`
+        ).join('')}</div>`;
+      } else {
+        const t = {email:'email',tel:'tel',number:'number',date:'date'}[f.type]||'text';
+        input = `<input class="vf-input" type="${t}" id="field-${f.id}" placeholder="${f.prompt||''}" oninput="setVal('${f.id}',this.value)"/>`;
+      }
+      html += `<div class="vf-field${full?' full':''}">
+        <label class="vf-label">${f.label}${req}</label>${input}
+      </div>`;
+    });
+    html += '</div>';
+  });
+  setHtml('vf-fields-container', html);
+}
+
+function setVal(id, val) {
+  formData[id] = val;
+  updateProgress();
+  // Sync DOM
+  const el = document.getElementById(`field-${id}`);
+  if (el && el.tagName !== 'INPUT' && el.tagName !== 'SELECT' && el.tagName !== 'TEXTAREA') return;
+  if (el && el.value !== val) el.value = val;
+}
+
+function onCheck(id) {
+  const checked = Array.from(document.querySelectorAll(`input[name="${id}"]:checked`)).map(e=>e.value);
+  formData[id] = checked.join(', ');
+  updateProgress();
+}
+
+function updateProgress() {
+  if (!schema) return;
+  const fields = schema.fields || [];
+  const filled = fields.filter(f => (formData[f.id]||'').toString().trim()).length;
+  const pct = fields.length ? Math.round(filled/fields.length*100) : 0;
+  setText('vf-pct', `${pct}% complete`);
+  const bar = document.getElementById('vf-bar');
+  if (bar) bar.style.width = pct + '%';
+}
+
+function clearForm() {
+  formData = {};
+  (schema?.fields||[]).forEach(f => {
+    const el = document.getElementById(`field-${f.id}`);
+    if (el) el.value = '';
+    document.querySelectorAll(`input[name="${f.id}"]`).forEach(i => i.checked = false);
+  });
+  updateProgress();
+  showMsg('', '');
+}
+
+// ── Mode toggle ────────────────────────────────────────────────────────
+function setMode(m) {
+  if (isRecording || voiceSession) return;
+  voiceMode = m;
+  document.getElementById('btn-onego').classList.toggle('active', m==='onego');
+  document.getElementById('btn-step').classList.toggle('active', m==='step');
+}
+
+// ── Messages ───────────────────────────────────────────────────────────
+function showMsg(text, type) {
+  const el = document.getElementById('vf-msg');
+  if (!el) return;
+  if (!text) { el.style.display='none'; return; }
+  el.className = `vf-msg ${type}`;
+  el.textContent = text;
+  el.style.display = '';
+}
+
+function setStatus(t) { setText('vf-status', t); }
+function setPrompt(t) {
+  const el = document.getElementById('vf-prompt');
+  if (!el) return;
+  el.textContent = t; el.style.display = t ? '' : 'none';
+}
+function setCaption(t) {
+  const el = document.getElementById('vf-caption');
+  if (!el) return;
+  el.textContent = t ? `Live: ${t}` : ''; el.style.display = t ? '' : 'none';
+}
+function setTranscript(t) {
+  const el = document.getElementById('vf-transcript');
+  if (!el) return;
+  el.textContent = t ? `Heard: ${t}` : ''; el.style.display = t ? '' : 'none';
+}
+
+// ── Start / Stop ───────────────────────────────────────────────────────
+function startVoice() {
+  if (isRecording || voiceSession) return;
+  showMsg('','');
+  if (voiceMode === 'onego') runOneGo();
+  else runStepFlow();
+}
+
+function stopVoice() {
+  stopRequested = true;
+  if (recorderRef && recorderRef.state === 'recording') recorderRef.stop();
+  isRecording = false;
+  setStatus('Stopping…');
+  updateStartBtn(false);
+}
+
+function updateStartBtn(recording) {
+  const btn = document.getElementById('vf-start-btn');
+  if (!btn) return;
+  if (recording || voiceSession) {
+    btn.textContent = '⏹ Stop';
+    btn.className = 'vf-stop-btn';
+    btn.onclick = stopVoice;
+  } else {
+    btn.innerHTML = '🎤 Start';
+    btn.className = 'vf-start-btn';
+    btn.onclick = startVoice;
+  }
+}
+
+// ── TTS ────────────────────────────────────────────────────────────────
+function speakAndWait(text) {
+  return new Promise(resolve => {
+    if (!window.speechSynthesis || !text) { resolve(); return; }
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.05; u.pitch = 1.0;
+    u.onend = resolve; u.onerror = resolve;
+    window.speechSynthesis.speak(u);
+  });
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── Caption chunk sender ───────────────────────────────────────────────
+async function sendCaption(blob, field) {
+  if (!blob || blob.size === 0) return;
+  captionChunks.push(blob);
+  captionDuration += 800;
+  if (captionDuration < CAPTION_MIN_MS) return;
+  const acc = captionChunks.slice(); captionChunks = []; captionDuration = 0;
+  try {
+    const combined = new Blob(acc, { type: blob.type || 'audio/webm' });
+    if (combined.size < 2000) return;
+    const ab = await combined.arrayBuffer();
+    let bin = ''; const bytes = new Uint8Array(ab);
+    for (let i = 0; i < bytes.length; i += 0x8000)
+      bin += String.fromCharCode(...bytes.subarray(i, i+0x8000));
+    const b64 = btoa(bin);
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${proto}//${location.host}/ws/transcribe`);
+    ws.onopen = () => ws.send(JSON.stringify({
+      type:'transcribe', audio_base64:b64, filename:'caption.webm',
+      field_type: field?.type||'text', field_label: field?.label||''
+    }));
+    ws.onmessage = e => {
+      try { const d = JSON.parse(e.data||'{}'); if (d.transcript) setCaption(d.transcript); } catch{}
+      ws.close();
+    };
+    ws.onerror = () => ws.close();
+  } catch {}
+}
+
+// ── VAD recorder ──────────────────────────────────────────────────────
+async function recordWithVAD({ field, maxMs=45000 }) {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { noiseSuppression:true, echoCancellation:true, autoGainControl:true }
+  });
+  streamRef = stream; chunksRef = [];
+  captionChunks = []; captionDuration = 0;
+  const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
+  const rec = new MediaRecorder(stream, { mimeType: mime });
+  recorderRef = rec;
+
+  return new Promise(resolve => {
+    let ended=false, vadTimer=null, silenceTimeout=null, hardTimeout=null, audioCtx=null;
+    const cleanup = () => {
+      if (ended) return; ended=true;
+      if (vadTimer) clearInterval(vadTimer);
+      if (silenceTimeout) clearTimeout(silenceTimeout);
+      if (hardTimeout) clearTimeout(hardTimeout);
+      try { audioCtx?.close(); } catch {}
+    };
+    rec.ondataavailable = async e => {
+      if (e.data?.size > 0) { chunksRef.push(e.data); await sendCaption(e.data, field); }
+    };
+    rec.onstop = () => {
+      cleanup(); stream.getTracks().forEach(t=>t.stop());
+      captionChunks=[]; captionDuration=0;
+      resolve(new Blob(chunksRef, { type: mime }));
+    };
+    rec.start(800);
+
+    audioCtx = new AudioContext();
+    const src = audioCtx.createMediaStreamSource(stream);
+    const analyser = audioCtx.createAnalyser(); analyser.fftSize=512;
+    src.connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    let heardSpeech = false;
+
+    vadTimer = setInterval(() => {
+      if (stopRequested) { if (rec.state==='recording') rec.stop(); return; }
+      analyser.getFloatTimeDomainData(buf);
+      const rms = Math.sqrt(buf.reduce((s,v)=>s+v*v,0)/buf.length);
+      if (rms > 0.018) {
+        heardSpeech = true;
+        if (silenceTimeout) { clearTimeout(silenceTimeout); silenceTimeout=null; }
+      } else if (heardSpeech && !silenceTimeout) {
+        silenceTimeout = setTimeout(() => { if (rec.state==='recording') rec.stop(); }, 2200);
+      }
+    }, 100);
+
+    hardTimeout = setTimeout(() => { if (rec.state==='recording') rec.stop(); }, maxMs);
+  });
+}
+
+// ── Process single field ───────────────────────────────────────────────
+async function processField(field, blob) {
+  const fd = new FormData();
+  fd.append('audio_stream', blob, 'field.webm');
+  fd.append('form_id', schema?.form_id || 'embed');
+  fd.append('field_id', field.id);
+  fd.append('field_label', field.label||'');
+  fd.append('field_type', field.type||'text');
+  if (field.options?.length) fd.append('field_options', JSON.stringify(field.options));
+  if (field.validation && typeof field.validation==='object')
+    fd.append('field_validation', JSON.stringify(field.validation));
+
+  const r = await fetch(`${BACKEND}/api/voice-input`, { method:'POST', body:fd });
+  const data = await r.json();
+  setTranscript(data.transcript||'');
+  if (!r.ok) throw new Error(data?.detail||'Voice fill failed');
+  if (data.validation_error) {
+    const err = new Error(data.validation_error);
+    err.clarification = data.clarification_prompt || data.validation_error;
+    throw err;
+  }
+  if (data.mapped_value) {
+    formData[field.id] = data.mapped_value;
+    // Update DOM
+    const el = document.getElementById(`field-${field.id}`);
+    if (el && (el.tagName==='INPUT'||el.tagName==='SELECT'||el.tagName==='TEXTAREA')) el.value = data.mapped_value;
+    if (field.type==='radio') {
+      const rb = document.querySelector(`input[name="${field.id}"][value="${data.mapped_value}"]`);
+      if (rb) rb.checked = true;
+    }
+    updateProgress();
+    showMsg(`✓ ${field.label} filled`, 'success');
+    return;
+  }
+  const err = new Error(data.clarification_prompt || `Could not extract value for ${field.label}`);
+  err.clarification = err.message;
+  throw err;
+}
+
+// ── Process bulk ───────────────────────────────────────────────────────
+async function processBulk(blob) {
+  const unfilled = (schema?.fields||[]).filter(f=>!(formData[f.id]||'').toString().trim());
+  const targets = unfilled.length ? unfilled : (schema?.fields||[]);
+  const fd = new FormData();
+  fd.append('audio_stream', blob, 'bulk.webm');
+  fd.append('form_id', schema?.form_id||'embed');
+  fd.append('fields_json', JSON.stringify(targets.map(f=>({
+    selector:f.id, id:f.id, label:f.label, type:f.type, options:f.options, validation:f.validation
+  }))));
+  const r = await fetch(`${BACKEND}/api/voice-bulk`, { method:'POST', body:fd });
+  const result = await r.json();
+  setTranscript(result.transcript||'');
+  if (!r.ok) throw new Error(result?.detail||'Bulk voice failed');
+  let filled = 0;
+  targets.forEach(f => {
+    const val = (result.values||{})[f.id];
+    if (val) {
+      formData[f.id] = val;
+      const el = document.getElementById(`field-${f.id}`);
+      if (el && (el.tagName==='INPUT'||el.tagName==='SELECT'||el.tagName==='TEXTAREA')) el.value = val;
+      if (f.type==='radio') {
+        const rb = document.querySelector(`input[name="${f.id}"][value="${val}"]`);
+        if (rb) rb.checked = true;
+      }
+      filled++;
+    }
+  });
+  updateProgress();
+  if (filled > 0) showMsg(`✓ Filled ${filled} field${filled===1?'':'s'} from voice`, 'success');
+}
+
+// ── One Go flow ────────────────────────────────────────────────────────
+async function runOneGo() {
+  voiceSession = true; stopRequested = false;
+  setStatus('🔴 Listening — speak all your answers now…');
+  setCaption(''); setPrompt(''); isRecording = true;
+  updateStartBtn(true);
+  try {
+    const blob = await recordWithVAD({ field:null, maxMs:90000 });
+    isRecording = false;
+    if (stopRequested) { setStatus('Stopped.'); return; }
+    setStatus('Processing…');
+    await processBulk(blob);
+    setStatus('Done! Review your answers and submit.');
+    setCaption(''); setTranscript('');
+  } catch(e) {
+    showMsg(e.message||'Voice fill failed', 'error');
+    setStatus('Voice fill failed.');
+  } finally {
+    isRecording = false; voiceSession = false;
+    updateStartBtn(false);
+  }
+}
+
+// ── Field by Field flow ────────────────────────────────────────────────
+async function runStepFlow() {
+  voiceSession = true; stopRequested = false;
+  setCaption(''); setTranscript('');
+  updateStartBtn(true);
+  const queue = (schema?.fields||[]).filter(f=>!(formData[f.id]||'').toString().trim());
+  if (!queue.length) { setStatus('All fields already filled.'); voiceSession=false; updateStartBtn(false); return; }
+  try {
+    for (let i=0; i<queue.length; i++) {
+      if (stopRequested) break;
+      const field = queue[i];
+      const basePrompt = field.prompt || `Please say your ${field.label}`;
+      let filled = false, clarification = '';
+      for (let attempt=1; attempt<=3 && !filled; attempt++) {
+        const prompt = clarification || basePrompt;
+        setPrompt(`Q${i+1}/${queue.length}: ${prompt}`);
+        setStatus(`🎤 Listening for ${field.label}…`);
+        await speakAndWait(prompt);
+        await sleep(400);
+        isRecording = true;
+        const blob = await recordWithVAD({ field, maxMs:20000 });
+        isRecording = false;
+        if (stopRequested) break;
+        setStatus(`Processing ${field.label}…`);
+        try {
+          await processField(field, blob);
+          filled = true; clarification = '';
+        } catch(e) {
+          clarification = e.clarification || e.message || `Please repeat your answer for ${field.label}.`;
+          if (attempt < 3) { setStatus(clarification); await speakAndWait(clarification); await sleep(400); }
+        }
+      }
+      if (!filled && !stopRequested) showMsg(`Skipped ${field.label} — fill it manually`, 'error');
+    }
+    if (!stopRequested) {
+      const missing = (schema?.fields||[]).filter(f=>f.required&&!(formData[f.id]||'').toString().trim());
+      if (!missing.length) {
+        setStatus('✅ All done! Review and submit.');
+        await speakAndWait('All fields are filled. Please review and submit.');
+      } else {
+        setStatus(`Still missing: ${missing.map(f=>f.label).join(', ')}`);
+      }
+    } else {
+      setStatus('Stopped.');
+    }
+  } catch(e) {
+    showMsg(e.message||'Voice fill failed', 'error');
+    setStatus('Voice fill failed.');
+  } finally {
+    isRecording = false; voiceSession = false;
+    setPrompt(''); setCaption('');
+    updateStartBtn(false);
+  }
+}
+
+// ── Submit ─────────────────────────────────────────────────────────────
+async function submitForm() {
+  if (!schema) return;
+  const missing = (schema.fields||[]).filter(f=>f.required&&!(formData[f.id]||'').toString().trim());
+  if (missing.length) { showMsg(`Please fill: ${missing.map(f=>f.label).join(', ')}`, 'error'); return; }
+  showMsg('','');
+  const btn = document.getElementById('vf-submit-btn');
+  if (btn) { btn.disabled=true; btn.textContent='Submitting…'; }
+  const payload = {
+    form_id: schema.form_id,
+    is_draft: false,
+    submission_mode: 'embed',
+    field_values: (schema.fields||[])
+      .filter(f=>(formData[f.id]||'').toString().trim())
+      .map(f=>({ field_id:f.id, value:formData[f.id].toString(), confidence_score:1.0 })),
+    voice_metrics: {}
+  };
+  try {
+    const r = await fetch(`${BACKEND}/user-forms/submit`, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+    });
+    if (!r.ok) {
+      // Fallback to test-submit if user-forms/submit requires auth
+      const r2 = await fetch(`${BACKEND}/api/test-submit`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ form_name:schema.form_name, submitted_at:new Date().toISOString(), ...Object.fromEntries((schema.fields||[]).filter(f=>(formData[f.id]||'').toString().trim()).map(f=>[f.id,formData[f.id].toString()])) })
+      });
+      if (!r2.ok) throw new Error('Submission failed');
+    }
+    hide('vf-main'); show('vf-done');
+  } catch(e) {
+    showMsg(e.message||'Submission failed. Please try again.', 'error');
+    if (btn) { btn.disabled=false; btn.textContent='Submit'; }
+  }
+}
+
+loadForm();
+</script>
+</body>
+</html>

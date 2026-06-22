@@ -1,0 +1,238 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>VoxForm Widget</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f1f5f9;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px}
+.vf-app{width:100%;max-width:680px}
+/* Header */
+.vf-header{background:#4f46e5;color:#fff;border-radius:14px 14px 0 0;padding:18px 24px;display:flex;align-items:center;justify-content:space-between}
+.vf-header h1{font-size:20px;font-weight:700;letter-spacing:-0.3px}
+.vf-mode-toggle{display:flex;gap:6px}
+.vf-mode-btn{padding:6px 14px;border-radius:20px;border:2px solid rgba(255,255,255,0.4);background:transparent;color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s}
+.vf-mode-btn.active{background:#fff;color:#4f46e5;border-color:#fff}
+/* Body */
+.vf-body{background:#fff;border-radius:0 0 14px 14px;box-shadow:0 4px 24px rgba(0,0,0,0.08);overflow:hidden}
+/* Tabs */
+.vf-tabs{display:flex;border-bottom:1px solid #e5e7eb}
+.vf-tab{flex:1;padding:12px;text-align:center;font-size:13px;font-weight:600;color:#6b7280;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s}
+.vf-tab.active{color:#4f46e5;border-bottom-color:#4f46e5}
+/* Panels */
+.vf-panel{display:none;padding:24px}
+.vf-panel.active{display:block}
+/* Templates */
+.vf-templates{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.vf-tmpl-card{border:2px solid #e5e7eb;border-radius:10px;padding:14px;cursor:pointer;transition:all 0.2s}
+.vf-tmpl-card:hover,.vf-tmpl-card.selected{border-color:#4f46e5;background:#ede9fe}
+.vf-tmpl-card h3{font-size:14px;font-weight:700;color:#1f2937;margin-bottom:4px}
+.vf-tmpl-card p{font-size:12px;color:#6b7280}
+.vf-tmpl-card .vf-badge{font-size:11px;background:#e0e7ff;color:#4f46e5;padding:2px 8px;border-radius:10px;display:inline-block;margin-top:6px}
+/* Form builder */
+.vf-field-list{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.vf-field-item{border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:10px;background:#f9fafb}
+.vf-field-item .vf-field-info{flex:1}
+.vf-field-item .vf-field-label{font-size:14px;font-weight:600;color:#1f2937}
+.vf-field-item .vf-field-meta{font-size:12px;color:#6b7280;margin-top:2px}
+.vf-field-item .vf-req-badge{font-size:11px;color:#ef4444;font-weight:700;margin-left:4px}
+.vf-field-actions{display:flex;gap:6px}
+.vf-icon-btn{width:28px;height:28px;border-radius:6px;border:1px solid #e5e7eb;background:#fff;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+.vf-icon-btn:hover{background:#fee2e2;border-color:#fca5a5}
+/* Add field form */
+.vf-add-field{border:2px dashed #c7d2fe;border-radius:10px;padding:16px;background:#f5f3ff}
+.vf-add-field h4{font-size:13px;font-weight:700;color:#4f46e5;margin-bottom:12px}
+.vf-row{display:flex;gap:10px;margin-bottom:10px}
+.vf-row .vf-input{flex:1}
+label.vf-label{display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:4px}
+input.vf-input,select.vf-input,textarea.vf-input{width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;background:#fff}
+input.vf-input:focus,select.vf-input:focus{outline:none;border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,0.1)}
+.vf-checkbox-row{display:flex;align-items:center;gap:8px;font-size:13px;color:#374151}
+/* Buttons */
+.vf-btn{padding:9px 18px;border-radius:8px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s}
+.vf-btn-primary{background:#4f46e5;color:#fff}
+.vf-btn-primary:hover{background:#4338ca}
+.vf-btn-secondary{background:#f3f4f6;color:#374151;border:1px solid #e5e7eb}
+.vf-btn-secondary:hover{background:#e5e7eb}
+.vf-btn-danger{background:#fee2e2;color:#dc2626;border:1px solid #fca5a5}
+.vf-btn-sm{padding:6px 12px;font-size:13px}
+.vf-btn-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+/* Voice bar */
+.vf-voice-bar{background:#1e1b4b;border-radius:10px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px}
+.vf-voice-status{flex:1;font-size:13px;color:#c7d2fe}
+.vf-voice-btn{width:44px;height:44px;border-radius:50%;border:none;background:#4f46e5;color:#fff;font-size:20px;cursor:pointer;transition:all 0.2s;flex-shrink:0}
+.vf-voice-btn.recording{background:#dc2626;animation:pulse 1s infinite}
+.vf-voice-btn:hover{transform:scale(1.05)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,0.4)}50%{box-shadow:0 0 0 8px rgba(220,38,38,0)}}
+/* Fill form */
+.vf-fill-field{margin-bottom:20px}
+.vf-fill-field .vf-fill-label{font-size:15px;font-weight:700;color:#1f2937;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.vf-fill-field .vf-fill-label .req{color:#ef4444;font-size:12px}
+.vf-fill-input{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:15px}
+.vf-fill-input:focus{outline:none;border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,0.1)}
+.vf-radio-group,.vf-checkbox-group{display:flex;flex-direction:column;gap:8px}
+.vf-option-label{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:14px;transition:all 0.2s}
+.vf-option-label:hover{background:#ede9fe;border-color:#a5b4fc}
+.vf-option-label input{accent-color:#4f46e5}
+.vf-option-label.selected{background:#ede9fe;border-color:#4f46e5}
+.vf-error{color:#dc2626;font-size:13px;margin-top:6px;display:none}
+.vf-error.show{display:block}
+/* Progress */
+.vf-progress{height:4px;background:#e5e7eb;border-radius:2px;margin-bottom:20px;overflow:hidden}
+.vf-progress-bar{height:100%;background:#4f46e5;border-radius:2px;transition:width 0.4s}
+.vf-step-info{font-size:13px;color:#6b7280;margin-bottom:16px}
+/* Result */
+.vf-result{background:#ecfdf5;border:1px solid #6ee7b7;border-radius:10px;padding:16px;margin-top:16px;display:none}
+.vf-result h3{color:#065f46;font-size:15px;margin-bottom:10px}
+.vf-result pre{font-size:12px;color:#065f46;white-space:pre-wrap;word-break:break-all}
+/* Voice mode selector */
+.vf-voice-mode{display:flex;gap:8px;margin-bottom:16px}
+.vf-vm-btn{padding:5px 12px;border-radius:16px;border:1px solid #e5e7eb;background:#f9fafb;font-size:12px;font-weight:600;color:#6b7280;cursor:pointer}
+.vf-vm-btn.active{background:#4f46e5;color:#fff;border-color:#4f46e5}
+/* Transcript display */
+.vf-transcript{font-size:12px;color:#6b7280;font-style:italic;margin-top:6px;min-height:18px}
+/* Schema preview */
+.vf-schema-preview{background:#1e1b4b;border-radius:10px;padding:14px;margin-top:16px;display:none}
+.vf-schema-preview pre{color:#c7d2fe;font-size:12px;white-space:pre-wrap;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="vf-app">
+  <div class="vf-header">
+    <h1>🎙 VoxForm</h1>
+    <div class="vf-mode-toggle">
+      <button class="vf-mode-btn active" onclick="setMode('create')" id="btn-create">Build</button>
+      <button class="vf-mode-btn" onclick="setMode('fill')" id="btn-fill">Fill</button>
+    </div>
+  </div>
+
+  <div class="vf-body">
+    <!-- CREATE MODE -->
+    <div id="panel-create" class="vf-panel active">
+      <div class="vf-tabs">
+        <div class="vf-tab active" onclick="setTab('templates')">Templates</div>
+        <div class="vf-tab" onclick="setTab('builder')">Builder</div>
+        <div class="vf-tab" onclick="setTab('voice-create')">Voice Create</div>
+      </div>
+
+      <!-- Templates tab -->
+      <div id="tab-templates" class="vf-panel active">
+        <p style="font-size:13px;color:#6b7280;margin-bottom:16px">Start from a template or build from scratch.</p>
+        <div class="vf-templates" id="template-grid"></div>
+        <div class="vf-btn-row">
+          <button class="vf-btn vf-btn-primary" onclick="useTemplate()">Use Selected Template</button>
+          <button class="vf-btn vf-btn-secondary" onclick="startBlank()">Start Blank</button>
+        </div>
+      </div>
+
+      <!-- Builder tab -->
+      <div id="tab-builder" class="vf-panel">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div>
+            <input class="vf-input" id="form-title" placeholder="Form title..." style="font-size:18px;font-weight:700;border:none;padding:0;width:300px" value="My Form"/>
+          </div>
+          <div style="font-size:13px;color:#6b7280" id="field-count">0 fields</div>
+        </div>
+        <!-- Webhook URL -->
+        <div style="margin-bottom:14px">
+          <label class="vf-label">Webhook URL <span style="font-weight:400;color:#9ca3af">(optional)</span></label>
+          <input class="vf-input" id="widget-webhook-url" placeholder="https://your-endpoint.com/webhook" style="font-size:13px"/>
+        </div>
+        <div class="vf-field-list" id="field-list"></div>
+        <!-- Add field -->
+        <div class="vf-add-field">
+          <h4>+ Add Field</h4>
+          <div class="vf-row">
+            <div class="vf-input">
+              <label class="vf-label">Label</label>
+              <input class="vf-input" id="new-label" placeholder="e.g. Full Name"/>
+            </div>
+            <div class="vf-input">
+              <label class="vf-label">Type</label>
+              <select class="vf-input" id="new-type" onchange="onTypeChange()">
+                <option value="text">Text</option>
+                <option value="email">Email</option>
+                <option value="tel">Phone</option>
+                <option value="number">Number</option>
+                <option value="date">Date</option>
+                <option value="textarea">Textarea</option>
+                <option value="select">Dropdown</option>
+                <option value="radio">Radio</option>
+                <option value="checkbox">Checkbox</option>
+              </select>
+            </div>
+          </div>
+          <div id="options-row" style="display:none;margin-bottom:10px">
+            <label class="vf-label">Options (comma-separated)</label>
+            <input class="vf-input" id="new-options" placeholder="e.g. Option A, Option B, Option C"/>
+          </div>
+          <div class="vf-checkbox-row" style="margin-bottom:10px">
+            <input type="checkbox" id="new-required"/>
+            <label for="new-required">Required field</label>
+          </div>
+          <button class="vf-btn vf-btn-primary vf-btn-sm" onclick="addField()">Add Field</button>
+        </div>
+        <div class="vf-btn-row">
+          <button class="vf-btn vf-btn-primary" onclick="goToFill()">Fill This Form →</button>
+          <button class="vf-btn vf-btn-secondary" onclick="showSchema()">View Schema</button>
+          <button class="vf-btn vf-btn-danger vf-btn-sm" onclick="clearForm()">Clear</button>
+        </div>
+        <div class="vf-schema-preview" id="schema-preview">
+          <pre id="schema-json"></pre>
+        </div>
+      </div>
+
+      <!-- Voice Create tab -->
+      <div id="tab-voice-create" class="vf-panel">
+        <p style="font-size:13px;color:#6b7280;margin-bottom:16px">
+          Describe your form by voice, or say commands like <em>"add phone number"</em>, <em>"remove email"</em>, <em>"make name required"</em>.
+        </p>
+        <div class="vf-voice-bar">
+          <button class="vf-voice-btn" id="vc-mic-btn" onclick="toggleVoiceCreate()">🎤</button>
+          <div class="vf-voice-status" id="vc-status">Click mic to describe your form</div>
+        </div>
+        <div class="vf-transcript" id="vc-transcript"></div>
+        <div class="vf-btn-row" style="margin-top:12px">
+          <button class="vf-btn vf-btn-secondary vf-btn-sm" onclick="setTab('builder')">← Edit in Builder</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILL MODE -->
+    <div id="panel-fill" class="vf-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <h2 id="fill-form-title" style="font-size:18px;font-weight:700;color:#1f2937">Form</h2>
+        <div class="vf-voice-mode">
+          <button class="vf-vm-btn" onclick="setVoiceMode('silent')" id="vm-silent">Silent</button>
+          <button class="vf-vm-btn active" onclick="setVoiceMode('assistive')" id="vm-assistive">Assistive</button>
+          <button class="vf-vm-btn" onclick="setVoiceMode('full')" id="vm-full">Full Voice</button>
+        </div>
+      </div>
+      <div class="vf-progress"><div class="vf-progress-bar" id="fill-progress" style="width:0%"></div></div>
+      <div class="vf-step-info" id="fill-step-info"></div>
+
+      <!-- Voice bar for fill mode -->
+      <div class="vf-voice-bar" id="fill-voice-bar" style="display:none">
+        <button class="vf-voice-btn" id="fill-mic-btn" onclick="toggleVoiceFill()">🎤</button>
+        <div class="vf-voice-status" id="fill-voice-status">Click mic to answer</div>
+      </div>
+      <div class="vf-transcript" id="fill-transcript"></div>
+
+      <div id="fill-fields"></div>
+
+      <div class="vf-btn-row">
+        <button class="vf-btn vf-btn-primary" onclick="submitForm()">Submit Form</button>
+        <button class="vf-btn vf-btn-secondary" onclick="setMode('create')">← Edit Form</button>
+      </div>
+      <div class="vf-result" id="fill-result">
+        <h3>✅ Form Submitted!</h3>
+        <pre id="fill-result-json"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/widget.js"></script>
+</body>
+</html>

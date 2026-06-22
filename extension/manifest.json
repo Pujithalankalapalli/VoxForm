@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "VoxForm",
+  "version": "1.0.0",
+  "description": "Voice-first form filling extension",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "tabs",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "http://127.0.0.1:8000/*",
+    "http://localhost:8000/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["voice.js", "content.js"]
+    }
+  ],
+  "action": {
+    "default_title": "VoxForm"
+  }
+}
